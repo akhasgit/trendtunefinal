@@ -1,5 +1,9 @@
 # TrendTune
 
+[![Backend tests](https://github.com/akhasgit/trendtunefinal/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/akhasgit/trendtunefinal/actions/workflows/backend-tests.yml)
+
+**Live app:** [trendtune.ai](https://www.trendtune.ai) · **API docs:** [Modal /docs](https://akshikrish--trendtune-api-fastapi-app.modal.run/docs)
+
 TrendTune is an AI-powered trend analysis and product intelligence platform for retail and e-commerce teams. Upload a product catalog, ask questions in plain English, and get synthesized insights that connect **market trends** with **your actual inventory** — no login required (Firebase Anonymous Auth).
 
 ## What this project demonstrates
@@ -20,36 +24,39 @@ This repo is a **full-stack reference implementation** of an agentic AI product 
 | Skill | Where it appears | What it does |
 |-------|----------------|--------------|
 | **Multi-agent orchestration** | `backend/main.py` → `orchestrate_with_llm` | An LLM planner decides whether to call the trend agent, SKU agent, or both — and in what order |
-| **Query classification & decomposition** | `module1.py` | Classifies prompts as product-related, trend-related, or both; splits them into focused sub-queries |
+| **Query classification & decomposition** | `query_classifier.py` | Classifies prompts as product-related, trend-related, or both; splits them into focused sub-queries |
 | **Conversational context condensation** | `_condense_query` | Rewrites follow-up messages into self-contained queries using chat history |
 | **Hybrid RAG pipeline** | `run_query_pipeline` | Decomposes SKU questions into **vector** (semantic) and **table** (structured) sub-queries, runs each, chains results |
 | **Vector search / embeddings** | FAISS + OpenAI embeddings | Semantic product matching against the user's catalog |
-| **LangChain Pandas agent** | `module2.py`, `run_query_pipeline` | Natural language → SQL-like operations on product/review DataFrames |
+| **LangChain Pandas agent** | `csv_agent.py`, `run_query_pipeline` | Natural language → SQL-like operations on product/review DataFrames |
 | **Multi-LLM routing** | OpenAI GPT-4o + xAI Grok-3 | OpenAI for reasoning, agents, and synthesis; Grok for live trend research with search |
 | **Structured LLM output** | Query planners, trend extraction | Prompts return parseable JSON for reliable downstream routing |
-| **Insight synthesis** | `insight_synthesizer`, `module4.py` | Merges trend + product outputs into one coherent business narrative |
+| **Insight synthesis** | `insight_synthesizer`, `answer_composer.py` | Merges trend + product outputs into one coherent business narrative |
 | **Rich response formatting** | Chat UI + synthesizer | Embeds `\t...\tx` tables and `\c...\cx` charts inside markdown responses |
 | **Client-side schema mapping** | `csvUpload.tsx` | OpenAI auto-maps arbitrary CSV columns to product fields on upload |
 | **Conversation summarization** | `/generate_summary` | Turns a full chat into a structured bullet-point report |
 | **Trend extraction from chat** | `/analyse_trends` | LLM reads conversation history and extracts fashion/consumer trends to store in Firestore |
-| **Context-aware fallbacks** | `module5.py` | Handles general/onboarding questions when the query isn't product or trend related |
+| **Context-aware fallbacks** | `general_assistant.py` | Handles general/onboarding questions when the query isn't product or trend related |
 
 ### Architecture at a glance
 
+```mermaid
+flowchart TD
+    Q[User question] --> C[Condense with chat history<br/>OpenAI]
+    C --> P{Planner<br/>plan_query}
+    P -->|trend| T[Trend agent<br/>xAI Grok + live search]
+    P -->|sku| S[SKU agent]
+    S --> V[FAISS vector search<br/>OpenAI embeddings]
+    S --> D[Pandas DataFrame agent]
+    T --> Y[Insight synthesizer<br/>OpenAI]
+    V --> Y
+    D --> Y
+    Y --> R[Markdown answer<br/>with tables and charts]
+    F[(Firestore<br/>chats, catalog, trends)] -.-> C
+    F -.-> S
 ```
-User question
-    │
-    ▼
-Condense with chat history (OpenAI)
-    │
-    ▼
-Orchestrator (OpenAI) ──► trend agent (Grok)     ──► live trend JSON
-                      └──► SKU agent (OpenAI)     ──► FAISS vector search
-                                                   └──► Pandas DataFrame agent
-    │
-    ▼
-Insight synthesizer (OpenAI) ──► markdown + tables + charts
-```
+
+When a question compares trends with the catalog, the planner runs the trend agent first and feeds its output into the SKU search, so the product match is grounded in the trends it just found.
 
 ## Live demo
 
@@ -73,7 +80,13 @@ trendtune/
 └── backend/           # FastAPI agentic chat API
     ├── main.py
     ├── modal_app.py   # Modal deployment entrypoint
-    ├── module1.py … module5.py
+    ├── query_classifier.py   # legacy pipeline: classify and split questions
+    ├── csv_agent.py          # legacy pipeline: pandas agent over the catalog
+    ├── trend_analyst.py      # legacy pipeline: trend answers from a fixed report
+    ├── answer_composer.py    # legacy pipeline: merge product and trend answers
+    ├── general_assistant.py  # onboarding and off-topic questions
+    ├── tests/                # pytest suite, no network or API keys needed
+    └── evals/                # routing eval set and scorer
     └── .env.example
 ```
 
@@ -266,6 +279,31 @@ The included `vercel.json` configures Vite output and SPA rewrites.
 | `/generate_summary` | POST | Summarize a chat session |
 | `/analyse_trends` | POST | Extract trends from chat history |
 | `/aks_ai` | POST | Legacy chat pipeline |
+
+---
+
+## Testing
+
+The test suite covers the planner's JSON handling, every routing branch of the orchestrator, the trend-data parser and the API endpoints. Model and Firestore calls are replaced with fakes, so it runs offline in about two seconds and on every push through GitHub Actions.
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+## Evaluation
+
+`evals/routing_cases.jsonl` holds 20 labelled questions. Each says whether it needs the trend agent, the SKU agent, or both with a comparison. `evals/run_routing_eval.py` runs the live planner on each one and reports accuracy per decision.
+
+```bash
+cd backend
+OPENAI_API_KEY=sk-... python evals/run_routing_eval.py --show-failures
+```
+
+It prints a markdown table of results.
+
+<!-- Paste the latest results table here after running the eval. -->
 
 ---
 
