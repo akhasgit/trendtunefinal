@@ -1,8 +1,8 @@
-from module1 import classify_query, decompose_query
-from module2 import query_csv_with_agent
-from module3 import analyze_trends
-from module4 import finalize_answer
-from module5 import handle_general_query
+from query_classifier import classify_query, decompose_query
+from csv_agent import query_csv_with_agent
+from trend_analyst import analyze_trends
+from answer_composer import finalize_answer
+from general_assistant import handle_general_query
 from config import get_openai_api_key, get_xai_api_key, init_firebase
 
 from datetime import datetime
@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from typing import List, Dict
 import requests
 import pandas as pd
+import ast
 import json
 import re
 import os
@@ -515,7 +516,18 @@ Guidelines:
     return response.choices[0].message.content.strip()
 
 
-def orchestrate_with_llm(user_input):
+def _parse_json_reply(content: str):
+    """Strip optional ```json fences from a model reply and parse it."""
+    content = re.sub(r"^```(?:json)?|```$", "", content.strip(), flags=re.MULTILINE).strip()
+    return json.loads(content)
+
+
+def plan_query(user_input: str) -> dict:
+    """Ask the planner model which agents to call, and in what order.
+
+    Returns a dict with trend_query, sku_query, compare and execution_order.
+    Kept separate from execution so the routing step can be tested and evaluated on its own.
+    """
     system = {
         "role": "system",
         "content": (
@@ -534,13 +546,14 @@ def orchestrate_with_llm(user_input):
     response = client.chat.completions.create(model="gpt-4o", messages=[system, user], temperature=0)
 
     content = response.choices[0].message.content.strip()
-    content = re.sub(r"^```(?:json)?|```$", "", content.strip(), flags=re.MULTILINE).strip()
-
     try:
-        parsed = json.loads(content)
+        return _parse_json_reply(content)
     except json.JSONDecodeError:
         raise ValueError(f"Failed to parse JSON:\n{content}")
 
+
+def orchestrate_with_llm(user_input):
+    parsed = plan_query(user_input)
     trend_text, sku_data = None, None
 
     if parsed.get("compare"):
@@ -627,9 +640,10 @@ Conversation:
         return trend_list
     except Exception:
         try:
-            trend_list = eval(raw_output)
-            return trend_list
-        except Exception:
+            # literal_eval only accepts Python literals, so model output can never run code here.
+            trend_list = ast.literal_eval(raw_output)
+            return trend_list if isinstance(trend_list, list) else []
+        except (ValueError, SyntaxError):
             return []
 
 

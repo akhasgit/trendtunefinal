@@ -4,7 +4,16 @@ import json
 
 from config import get_openai_api_key
 
-chat = ChatOpenAI(model="gpt-4o", temperature=0, api_key=get_openai_api_key())
+_chat = None
+
+
+def _get_chat() -> ChatOpenAI:
+    """Create the model client on first use, so importing this module needs no API key."""
+    global _chat
+    if _chat is None:
+        _chat = ChatOpenAI(model="gpt-4o", temperature=0, api_key=get_openai_api_key())
+    return _chat
+
 
 def classify_query(prompt: str) -> dict:
     """
@@ -21,7 +30,7 @@ Return ONLY in JSON format like:
 Do not explain your answer.
 """)
 
-    response = chat([system, HumanMessage(content=prompt)])
+    response = _get_chat()([system, HumanMessage(content=prompt)])
     return json.loads(response.content.strip())
 
 
@@ -48,7 +57,7 @@ Return ONLY in this JSON format:
 
 Be precise. Do not lose important details from the original.
 """)
-        response = chat([system, HumanMessage(content=prompt)])
+        response = _get_chat()([system, HumanMessage(content=prompt)])
         return json.loads(response.content.strip())
 
     elif classification["product_related"]:

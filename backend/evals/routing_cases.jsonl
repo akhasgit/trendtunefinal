@@ -1,0 +1,20 @@
+{"question": "What fashion trends are rising in Southeast Asia this summer?", "trend": true, "sku": false, "compare": false}
+{"question": "Which of my products have fewer than 10 units in stock?", "trend": false, "sku": true, "compare": false}
+{"question": "Which of my items fit the trends that are rising right now?", "trend": true, "sku": true, "compare": true}
+{"question": "What is the average review rating across my catalog?", "trend": false, "sku": true, "compare": false}
+{"question": "Is quiet luxury still growing among millennials?", "trend": true, "sku": false, "compare": false}
+{"question": "Should I stock more linen shirts given current demand?", "trend": true, "sku": true, "compare": true}
+{"question": "List my products with negative reviews.", "trend": false, "sku": true, "compare": false}
+{"question": "Forecast the popularity of gorpcore over the next year.", "trend": true, "sku": false, "compare": false}
+{"question": "Which of my SKUs are out of style and should be discounted?", "trend": true, "sku": true, "compare": true}
+{"question": "How many jackets do I have in my catalog?", "trend": false, "sku": true, "compare": false}
+{"question": "What styles are Gen Z buying on Shopee?", "trend": true, "sku": false, "compare": false}
+{"question": "Compare my best sellers with this season's top trends.", "trend": true, "sku": true, "compare": true}
+{"question": "Find products in my list that are eco-friendly.", "trend": false, "sku": true, "compare": false}
+{"question": "What should I prioritise stocking for the fall season based on trends and my inventory?", "trend": true, "sku": true, "compare": true}
+{"question": "Which accessory trends are emerging in Singapore?", "trend": true, "sku": false, "compare": false}
+{"question": "Which product has the highest quantity?", "trend": false, "sku": true, "compare": false}
+{"question": "Do any of my dresses match the coquette aesthetic trend?", "trend": true, "sku": true, "compare": true}
+{"question": "Summarise customer sentiment for my denim products.", "trend": false, "sku": true, "compare": false}
+{"question": "What colours are trending for spring?", "trend": true, "sku": false, "compare": false}
+{"question": "Which of my products should I bundle together to ride the athleisure trend?", "trend": true, "sku": true, "compare": true}
